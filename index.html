@@ -1054,10 +1054,9 @@ var manInst=null,femaleMixer=null,femaleActions={},femaleActive='',femaleGLB=fal
      var hero=new THREE.Group();hero.add(preview);hero.add(rig);hero.rotation.y=Math.PI;
      CH.add(hero);m.GM.visible=false;HERO=hero;CH.skin=null;femaleGLB=true;
      femaleMixer=new THREE.AnimationMixer(rig);femaleActions={};femaleActive='';
-     gltf.animations.forEach(function(clip){var nm=String(clip.name||'').toLowerCase();if(nm==='walk'||nm==='run')femaleActions[nm]=femaleMixer.clipAction(clip)});
-     if(!femaleActions.walk&&!femaleActions.run)throw new Error('حركات المشي والجري غير موجودة');
-     if(!femaleActions.walk&&femaleActions.run)femaleActions.walk=femaleActions.run;
-     if(!femaleActions.run&&femaleActions.walk)femaleActions.run=femaleActions.walk;
+     gltf.animations.forEach(function(clip){var nm=String(clip.name||'').toLowerCase().replace(/[ _-]/g,'');if(nm.indexOf('walk')!==-1&&!femaleActions.walk)femaleActions.walk=femaleMixer.clipAction(clip);if(nm.indexOf('idle')!==-1&&!femaleActions.idle)femaleActions.idle=femaleMixer.clipAction(clip)});
+     if(!femaleActions.walk)throw new Error('ملف الشخصية لا يحتوي على حركة مشي؛ لن يتم تشغيل الجري كبديل');
+     if(femaleActions.idle){femaleActions.idle.setEffectiveWeight(1).play();}
      try{if(PS){PS=null;initProf()}if(BS){BS=null;initBeach()}}catch(_){}
      console.log('Female GLB loaded',Object.keys(femaleActions));
     }catch(e){console.error('Female GLB setup failed',e);warn('تعذر تجهيز موديل البنت: '+String(e.message||e).slice(0,80))}
