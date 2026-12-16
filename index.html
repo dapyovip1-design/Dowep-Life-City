@@ -343,6 +343,18 @@ canvas{display:block;width:100%;height:100%}
 #hnt{display:flex;flex:none;background:#134a9e}
 #hnt button{flex:1;border:0;background:none;color:#fff;font:inherit;font-size:.85rem;padding:11px 4px;opacity:.7;touch-action:manipulation;cursor:pointer}
 #hnt button.on{opacity:1;background:#2a7bf0}
+
+/* Mobile sizing: keep the landscape game UI proportional instead of oversized */
+@media (max-width:500px){
+  #home{width:113.64%;height:113.64%;transform:scale(.88);transform-origin:top left}
+  #btns{transform:scale(.88);transform-origin:bottom right}
+  #camb{transform:scale(.88);transform-origin:top left}
+  #side{transform:scale(.88);transform-origin:top right}
+  #chat{transform:scale(.88);transform-origin:bottom left}
+  #joy{width:96px;height:96px}
+  #knob{left:30px;top:30px;width:34px;height:34px}
+  #hint{font-size:.68rem}
+}
 </style>
 </head>
 <body>
@@ -361,7 +373,7 @@ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);
 var app=$("app"),rot=false,W=innerWidth,H=innerHeight;app.insertBefore(renderer.domElement,app.firstChild);
 var cv=renderer.domElement;
 var scene=new THREE.Scene();scene.background=new THREE.Color(0x15171c);
-var cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,60);cam.rotation.order="YXZ";
+var cam=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,60);cam.rotation.order="YXZ";
 var amb=new THREE.AmbientLight(0xffffff,.85);scene.add(amb);
 scene.add(new THREE.HemisphereLight(0xffe0b0,0x335560,.55));
 var cols=[],mats={};
