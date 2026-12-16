@@ -1073,12 +1073,13 @@ function warn(m){var d=document.getElementById('warn');if(!d){d=document.createE
 })();
  function updateFemaleAnimation(speed,dt){
   if(!femaleMixer)return;
-  var name=speed>.12?(speed>1.25?'run':'walk'):'';
+  /* الحركة العادية مشي فقط؛ لا نبدّل إلى حركة الجري */
+  var name=speed>.12?'walk':'';
   if(name!==femaleActive){
    var old=femaleActions[femaleActive],next=femaleActions[name];
-   if(old)old.fadeOut(.16);
+   if(old)old.fadeOut(.2);
    femaleActive=name;
-   if(next){next.reset();next.enabled=true;next.setEffectiveTimeScale(1);next.setEffectiveWeight(1);next.fadeIn(.16).play()}
+   if(next){next.reset();next.enabled=true;next.setEffectiveTimeScale(.88);next.setEffectiveWeight(1);next.fadeIn(.2).play()}
   }
   femaleMixer.update(dt);
  }
