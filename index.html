@@ -413,6 +413,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="hint">WASD أو الأسهم للحركة · اسحب للنظر · المس علامة اليد ✋ أو E للتفاعل · F غسل الوشك</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 window.__boot=function*(){
 var $=function(i){return document.getElementById(i)};
@@ -1036,11 +1037,45 @@ var manInst=null;
    cx.putImageData(id,0,0);var c2=document.createElement('canvas');c2.width=W/2;c2.height=H/2;var x2=c2.getContext('2d');x2.imageSmoothingEnabled=true;x2.imageSmoothingQuality='high';x2.drawImage(cv,0,0,W/2,H/2);
    BODY=c2.toDataURL('image/png')
   }catch(e){console.error('body',e)}}
+ var femaleMixer=null,femaleActions={},femaleActive='',femaleGLB=false;
  function build(){
   manInst=inst;var m=inst(ST.gender||'m');
   CH.children.slice().forEach(function(c){if(c!==tagS)c.visible=false});
   CH.add(m.GM);HERO=m.GM;CH.lgL=m.lgL;CH.lgR=m.lgR;CH.shL=m.shL;CH.shR=m.shR;CH.arL=m.arL;CH.arR=m.arR;CH.elL=m.elL;CH.elR=m.elR;CH.skin=m.skin;CH.elZ=m.elZ;CH.hipZ=m.hipZ;CH.head=m.head;CH.blink=m.blink;CH.shz=m.shz;
-  var ao=applyOutfit;applyOutfit=function(){ao();m.paint(curO());snapBody(m)};m.paint(curO());m.skin();snapFace(m);snapBody(m)}
+  var ao=applyOutfit;applyOutfit=function(){ao();m.paint(curO());if(!femaleGLB)snapBody(m)};
+  m.paint(curO());m.skin();snapFace(m);snapBody(m);
+  if(ST.gender==='f'){
+   if(!THREE.GLTFLoader){warn('مكتبة تحميل موديل البنت لم تعمل؛ سيتم استخدام الشخصية الاحتياطية');return}
+   new THREE.GLTFLoader().load('woman-base-character-rigged.glb',function(gltf){
+    try{
+     var rig=gltf.scene,skinned=null;
+     rig.traverse(function(o){if(!skinned&&o.isSkinnedMesh)skinned=o});
+     if(!skinned)throw new Error('لم يتم العثور على الهيكل العظمي داخل الملف');
+     var preview=new THREE.Mesh(skinned.geometry,skinned.material);preview.frustumCulled=false;preview.visible=false;
+     var hero=new THREE.Group();hero.add(preview);hero.add(rig);hero.rotation.y=Math.PI;
+     CH.add(hero);m.GM.visible=false;HERO=hero;CH.skin=null;femaleGLB=true;
+     femaleMixer=new THREE.AnimationMixer(rig);femaleActions={};femaleActive='';
+     gltf.animations.forEach(function(clip){var nm=String(clip.name||'').toLowerCase();if(nm==='walk'||nm==='run')femaleActions[nm]=femaleMixer.clipAction(clip)});
+     if(!femaleActions.walk&&!femaleActions.run)throw new Error('حركات المشي والجري غير موجودة');
+     if(!femaleActions.walk&&femaleActions.run)femaleActions.walk=femaleActions.run;
+     if(!femaleActions.run&&femaleActions.walk)femaleActions.run=femaleActions.walk;
+     try{if(PS){PS=null;initProf()}if(BS){BS=null;initBeach()}}catch(_){}
+     console.log('Female GLB loaded',Object.keys(femaleActions));
+    }catch(e){console.error('Female GLB setup failed',e);warn('تعذر تجهيز موديل البنت: '+String(e.message||e).slice(0,80))}
+   },function(e){if(e&&e.total)console.log('Female model loading',Math.round(e.loaded/e.total*100)+'%')},function(e){console.error('Female GLB load failed',e);warn('ملف موديل البنت غير موجود أو تعذر تحميله. ارفع woman-base-character-rigged.glb بجانب index.html')});
+  }
+ }
+ function updateFemaleAnimation(speed,dt){
+  if(!femaleMixer)return;
+  var name=speed>.12?(speed>1.25?'run':'walk'):'';
+  if(name!==femaleActive){
+   var old=femaleActions[femaleActive],next=femaleActions[name];
+   if(old)old.fadeOut(.16);
+   femaleActive=name;
+   if(next){next.reset();next.enabled=true;next.setEffectiveTimeScale(1);next.setEffectiveWeight(1);next.fadeIn(.16).play()}
+  }
+  femaleMixer.update(dt);
+ }
  function warn(m){var d=document.getElementById('warn');if(!d){d=document.createElement('div');d.id='warn';d.onclick=function(){d.style.display='none'};document.getElementById('app').appendChild(d)}d.textContent=m;d.style.display='block'}
  var crashed=false;try{crashed=localStorage.getItem('apt3dboot2')==='1'}catch(e){}
  if(crashed){try{localStorage.removeItem('apt3dboot2')}catch(e){}warn('تم تخطي الشخصية الواقعية مرة واحدة لأن التحميل السابق وقع. حدّث الصفحة لتجربتها (اضغط لإخفاء)')}
@@ -1154,10 +1189,11 @@ function updCam(dt){
  var amp=Math.min(1,spd/1.8);ph+=dt*spd*2.9;var sn=Math.sin(ph),cs=Math.cos(ph);
  var fem_=ST.gender==='f'&&!sitting,W_=WKP[ST.gender==='f'?'f':'m'];CH.position.set(px,sitting?(sitting.sh||.47)+.05-.86:(fem_?(Math.cos(2*ph)*.5+.5)*.022*amp:Math.abs(sn)*.02*amp),pz);CH.rotation.y=chYaw+(fem_?sn*.07*amp:0);CH.rotation.z=fem_?cs*.025*amp:0;
  if(sitting){CH.lgL.rotation.x=CH.lgR.rotation.x=Math.PI/2;CH.shL.rotation.x=CH.shR.rotation.x=-Math.PI/2;CH.arL.rotation.x=CH.arR.rotation.x=.12;CH.elL.rotation.x=CH.elR.rotation.x=1.2;if(CH.hipZ)CH.hipZ(0)}
- else if(fem_){walkF(CH,ph,amp)}
+ else if(fem_){if(!femaleMixer)walkF(CH,ph,amp)}
  else{if(CH.hipZ)CH.hipZ(0);CH.lgL.rotation.x=sn*W_.l*amp;CH.lgR.rotation.x=-sn*W_.l*amp;CH.shL.rotation.x=-Math.max(0,cs)*W_.s*amp;CH.shR.rotation.x=-Math.max(0,-cs)*W_.s*amp;CH.arL.rotation.x=-sn*W_.a*amp;CH.arR.rotation.x=sn*W_.a*amp;CH.elL.rotation.x=CH.elR.rotation.x=W_.e0+W_.e1*amp}
- if(CH.elZ)CH.elZ(sitting?.35:0);
- if(tp&&CH.skin&&!window.__homeOpen&&!window.__profOpen&&(!pf.lvl||(pf.fr=!pf.fr)))CH.skin();
+ if(femaleMixer)updateFemaleAnimation(sitting?0:spd,dt);
+ if(CH.elZ&&!femaleMixer)CH.elZ(sitting?.35:0);
+ if(tp&&CH.skin&&!femaleMixer&&!window.__homeOpen&&!window.__profOpen&&(!pf.lvl||(pf.fr=!pf.fr)))CH.skin();
  if(!tp){cam.position.set(px,eye,pz);cam.rotation.set(pitch,yaw,0);return}
  var sg=cmode===0?1:-1,ty=(sitting?1.05:1.4)+(cmode===1?.1:0),pc=clamp(pitch,-.9,.9),Rr=(cmode===0?2.1:1.7)*Math.cos(pc),cyy=clamp(ty+.3-pc*1.6,.4,2.55),k=Rr,cx,cz;
  for(;k>.4;k-=.15){cx=px+sg*Math.sin(yaw)*k;cz=pz+sg*Math.cos(yaw)*k;if(sitting||!hit(cx,cz))break}
